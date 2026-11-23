@@ -4,6 +4,10 @@ Sections are newest first. Each one lists what to do when upgrading to that vers
 
 ## To 20.0
 
+**Requires Symfony ^8.2** (was ^8.0). Bump your own `composer.json` constraints before running `composer update`,
+otherwise Composer refuses to resolve the bundle. The bump is what makes attribute-based forms
+(`#[AsFormType]` / `#[FormField]`, see [docs/forms.md](docs/forms.md)) available.
+
 **The layout templates now extend `head.html.twig` instead of including it.** `head.html.twig` became the root
 template: it owns `<!doctype>`, `<html>`, `<head>` and `</html>`, and ends with an empty
 `{% block body %}<body></body>{% endblock %}` that each layout fills. `base.html.twig`, `base_no_sidebar.html.twig`,

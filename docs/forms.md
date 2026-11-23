@@ -34,7 +34,7 @@ class ProfileData
     #[FormField(EmailType::class)]
     public ?string $email = null;
 
-    #[FormField(ImageType::class, ['image_class' => UserPhoto::class])]
+    #[FormField(ImageType::class, ['image_class' => UserPhoto::class, 'required' => false])]
     public ?UserPhoto $photo = null;
 }
 ```

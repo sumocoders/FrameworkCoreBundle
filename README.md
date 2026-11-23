@@ -15,7 +15,7 @@ composer create-project sumocoders/application-skeleton my_project
 Requires:
 
 - PHP ^8.5
-- Symfony ^8.0
+- Symfony ^8.2
 - Doctrine ^3.3.
 
 ## Documentation

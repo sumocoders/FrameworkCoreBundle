@@ -10,7 +10,7 @@ standalone application. It is installed into projects via `sumocoders/applicatio
 Requirements:
 
 - PHP ^8.5
-- Symfony ^8.0,
+- Symfony ^8.2,
 - Doctrine ^3.3.
 
 ## Commands

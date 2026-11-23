@@ -8,7 +8,7 @@ Install via the [application-skeleton](https://github.com/sumocoders/application
 Requirements:
 
 - PHP ^8.5,
-- Symfony ^8.0,
+- Symfony ^8.2,
 - Doctrine ^3.3.
 
 ---

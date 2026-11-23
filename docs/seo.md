@@ -209,6 +209,7 @@ Leave the option out (or empty) to skip mirroring entirely.
 
 ```php
 use SumoCoders\FrameworkCoreBundle\DataTransferObject\SeoDataTransferObject;
+use Symfony\Component\Validator\Constraints\NotBlank;
 
 class BlogDataTransferObject
 {
@@ -231,6 +232,7 @@ use SumoCoders\FrameworkCoreBundle\DataTransferObject\SeoDataTransferObject;
 use SumoCoders\FrameworkCoreBundle\Form\Type\SeoType;
 use Symfony\Component\Form\Attribute\AsFormType;
 use Symfony\Component\Form\Attribute\FormField;
+use Symfony\Component\Validator\Constraints\NotBlank;
 
 #[AsFormType]
 class BlogDataTransferObject

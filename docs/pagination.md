@@ -143,19 +143,19 @@ $users = $userRepository->getPaginated(
 ## Filters with session persistence
 
 Without session storage, the filter resets when the user navigates to page 2. Store filter data in the session to
-persist it across page requests. `$page` is mapped with `#[MapQueryParameter]` as above.
+persist it across page requests. `$page` is mapped with `#[MapQueryParameter]` as above. `UserFilterData` is a DTO
+with `#[AsFormType]` (see [forms.md](forms.md#declaring-fields-with-attributes)), so it is its own form type.
 
 ```php
 <?php
 
-use App\Form\UserFilterType;
-use App\Form\UserFilterData;
+use App\DataTransferObject\UserFilterData;
 
 $filterData = $request->getSession()->has('user_filter')
     ? unserialize($request->getSession()->get('user_filter'))
     : new UserFilterData();
 
-$form = $this->createForm(UserFilterType::class, $filterData);
+$form = $this->createForm(UserFilterData::class, $filterData);
 $form->handleRequest($request);
 
 if ($form->isSubmitted() && $form->isValid()) {

@@ -149,12 +149,20 @@ Consequences worth knowing:
 
 ## Editing meta via a form
 
-`SeoType` renders a complete, collapsible SEO card. Embed it in your own `FormType`:
+`SeoType` renders a complete, collapsible SEO card. Embed it as a field on your own form's DTO
+(full example under [Persisting the submitted data](#persisting-the-submitted-data)):
 
 ```php
+use SumoCoders\FrameworkCoreBundle\DataTransferObject\SeoDataTransferObject;
 use SumoCoders\FrameworkCoreBundle\Form\Type\SeoType;
+use Symfony\Component\Form\Attribute\FormField;
 
-$builder->add('seo', SeoType::class);
+public function __construct(
+    // ... your own fields
+    #[FormField(SeoType::class)]
+    public SeoDataTransferObject $seo = new SeoDataTransferObject(),
+) {
+}
 ```
 
 Render it with a single line, exactly like any other field:
@@ -195,37 +203,26 @@ CSS selector via the `page_title_source_selector` option, and mark the source fi
 `data-*` attribute (not `id`, so it doesn't depend on Symfony's auto-generated form ids):
 
 ```php
-$builder
-    ->add('title', TextType::class, ['attr' => ['data-seo-title-field' => 'true']])
-    ->add('content', TextareaType::class)
-    ->add('seo', SeoType::class, ['page_title_source_selector' => '[data-seo-title-field]']);
+public function __construct(
+    #[FormField(TextType::class, ['attr' => ['data-seo-title-field' => 'true']])]
+    #[NotBlank]
+    public string $title = '',
+    // ...
+    #[FormField(SeoType::class, ['page_title_source_selector' => '[data-seo-title-field]'])]
+    public SeoDataTransferObject $seo = new SeoDataTransferObject(),
+) {
+}
 ```
+
+This is the constructor of the `BlogDataTransferObject` shown below.
 
 Leave the option out (or empty) to skip mirroring entirely.
 
 ### Persisting the submitted data
 
-`SeoType` binds to `SeoDataTransferObject`, not `Meta` directly. Add it as a property on your own DTO:
-
-```php
-use SumoCoders\FrameworkCoreBundle\DataTransferObject\SeoDataTransferObject;
-use Symfony\Component\Validator\Constraints\NotBlank;
-
-class BlogDataTransferObject
-{
-    public function __construct(
-        #[NotBlank]
-        public string $title = '',
-        #[NotBlank]
-        public string $content = '',
-        public SeoDataTransferObject $seo = new SeoDataTransferObject(),
-    ) {
-    }
-}
-```
-
-Or declare the whole form on that DTO and drop the form class. `SeoType` has to be named explicitly —
-type guessing does not know what to do with a `SeoDataTransferObject` property:
+`SeoType` binds to `SeoDataTransferObject`, not `Meta` directly. Add it as a property on your own DTO, which
+declares the whole form with `#[AsFormType]`. `SeoType` has to be named explicitly — type guessing does not
+know what to do with a `SeoDataTransferObject` property:
 
 ```php
 use SumoCoders\FrameworkCoreBundle\DataTransferObject\SeoDataTransferObject;

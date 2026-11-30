@@ -122,26 +122,6 @@ class User
 
 use App\ValueObject\UserAvatar;
 use SumoCoders\FrameworkCoreBundle\Form\Type\ImageType;
-
-$builder->add('avatar', ImageType::class, [
-    'image_class'          => UserAvatar::class,
-    'label'                => 'forms.labels.avatar',
-    'help'                 => 'forms.help.avatar',
-    'accept'               => 'image/jpeg,image/png,image/webp',
-    'show_preview'         => true,
-    'show_remove_image'    => true,
-    'remove_image_label'   => 'forms.labels.removeImage',
-    'required_image_error' => 'forms.not_blank',
-]);
-```
-
-Or, on a DTO:
-
-```php
-<?php
-
-use App\ValueObject\UserAvatar;
-use SumoCoders\FrameworkCoreBundle\Form\Type\ImageType;
 use Symfony\Component\Form\Attribute\FormField;
 
 #[FormField(ImageType::class, [

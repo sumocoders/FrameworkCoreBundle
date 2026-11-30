@@ -17,7 +17,7 @@ Requirements:
 
 | Doc                                                | What it does                                                                           |
 |----------------------------------------------------|----------------------------------------------------------------------------------------|
-| [crud.md](crud.md)                                 | Standard CRUD pattern: controllers, DTO, form type, templates, translations            |
+| [crud.md](crud.md)                                 | Standard CRUD pattern: controllers, DTO with form attributes, templates, translations  |
 | [breadcrumb.md](breadcrumb.md)                     | `#[Breadcrumb]` attribute, builds breadcrumb trails from controller annotations        |
 | [title.md](title.md)                               | `#[Title]` attribute, sets the page `<title>` and `<h1>`                               |
 | [seo.md](seo.md)                                   | `#[HasMeta]`, `Meta` embeddable, `SeoType` form, `meta_tags()` and schema.org output   |
@@ -29,7 +29,7 @@ Requirements:
 | [serializer.md](serializer.md)                     | `CircularReferenceHandler` + `MaxDepthHandler`, opt-in Symfony Serializer id resolvers |
 | [menu.md](menu.md)                                 | `MenuBuilder` + `ConfigureMenuEvent`, KnpMenu-based navigation                         |
 | [quick-search.md](quick-search.md)                 | Cmd+K search modal over the menu and application-defined providers                     |
-| [forms.md](forms.md)                               | Custom form types (`ImageType`, `FileType`, `BelgiumPostCodeType`) and type extensions |
+| [forms.md](forms.md)                               | `#[AsFormType]` forms, custom types (`ImageType`, `FileType`, ...) and type extensions |
 | [uploading-files.md](uploading-files.md)           | `AbstractFile` + DBAL type, file upload value objects wired to Doctrine                |
 | [uploading-images.md](uploading-images.md)         | `AbstractImage` + DBAL type, image upload value objects with fallback support          |
 | [encrypted.md](encrypted.md)                       | `EncryptedDBALType`, transparent field-level encryption via libsodium                  |

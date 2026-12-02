@@ -102,7 +102,7 @@ https://getbootstrap.com/docs/5.3/components/popovers/#overview for more informa
 To use autocomplete, you can with Symfony autocomplete-ux, see
 https://symfony.com/bundles/ux-autocomplete/current/index.html for more information.
 
-To use this in your form type, you can set `autocomplete` to true.
+To use this on a form field, set the `autocomplete` option to true.
 
 ```php
     'autocomplete' => true,
@@ -158,40 +158,34 @@ the correct tab will be opened.
 
 ## Password Strength Checker
 
-This works automatically when you use the `RepeatedPasswordStrengthType` in your form type.
+This works automatically when you use the `RepeatedPasswordStrengthType` on a form field.
 
 ```php
-        $builder->add(
-            'password',
-            RepeatedPasswordStrengthType::class
-        );
+    #[FormField(RepeatedPasswordStrengthType::class)]
+    public ?string $password = null;
 ```
 
 ## Password Visibility Toggle
 
-This works automatically when you use the `PasswordType` or `RepeatedPasswordStrengthType` in your form type.
+This works automatically when you use the `PasswordType` or `RepeatedPasswordStrengthType` on a form field.
 
 It allows visitors to switch the type of password field to text and vice versa.
 
 Options for customizing:
 
 ```php
-    $builder->add('password', PasswordType::class, [
-        // Turn off the visibility toggle
+    #[FormField(PasswordType::class, [
         'toggle' => false,
-
-        // Disable custom form theme
         'use_toggle_form_theme' => false,
-
-        // Customizing labels
         'hidden_label' => 'Masquer',
         'visible_label' => 'Afficher',
-    ]);
+    ])]
+    public ?string $password = null;
 ```
 
 ## DateTime pickers
 
-This works automatically when you use the `DateType`, `DateTimeType` or `TimeType` in your form type.
+This works automatically when you use the `DateType`, `DateTimeType` or `TimeType` on a form field.
 
 ## Sidebar
 
@@ -209,12 +203,14 @@ This works automatically.
 
 After submitting a form, replace the submit button with a spinner.
 
-Set the `data-controller='busy-submit'` on the form tag or in your form type:
+Set the `data-controller='busy-submit'` on the form tag or in the form's options:
 
 ```php
-    $resolver->setDefaults([
-        'attr' => ['data-controller' => 'busy-submit'],
-    ]);
+#[AsFormType(options: ['attr' => ['data-controller' => 'busy-submit']])]
+class ItemDataTransferObject
+{
+    // ...
+}
 ```
 
 ## Confirm modal

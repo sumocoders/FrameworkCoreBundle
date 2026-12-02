@@ -1,7 +1,7 @@
 # CRUD
 
-A standard CRUD in this bundle uses four invokable controllers, a shared DataTransferObject, a single form type, and
-Symfony Messenger for mutations.
+A standard CRUD in this bundle uses four invokable controllers, a shared DataTransferObject that also declares the
+form fields, and Symfony Messenger for mutations.
 
 ## Prerequisites
 
@@ -14,7 +14,7 @@ Symfony Messenger for mutations.
 
 The bundle supplies a handful of building blocks used by this pattern: the `#[Breadcrumb]`/`#[Title]` attributes,
 `Paginator`, the form extensions in `src/Form/`, and the opt-in `#[AuditTrail]` attribute. Everything else shown
-below — controllers, DTO, messages, handlers, form type, entity, repository, templates, translations, tests — is
+below — controllers, DTO (which doubles as the form), messages, handlers, entity, repository, templates, translations, tests — is
 hand-written per feature in the consuming app; none of it lives in this bundle.
 
 A few things are easy to miss when following this pattern:
@@ -56,9 +56,6 @@ src/
       CreateItemMessageHandler.php
       UpdateItemMessageHandler.php
       DeleteItemMessageHandler.php
-  Form/
-    Item/
-      ItemType.php
   Entity/
     Item.php
   Repository/
@@ -130,23 +127,80 @@ class Item
 
 ## DataTransferObject
 
-`ItemDataTransferObject` holds the form fields for both create and update. It is abstract: it is never
-instantiated directly, only through `CreateItemMessage` and `UpdateItemMessage`. Declare fields as public
-properties with their default values directly on the class, no constructor.
+`ItemDataTransferObject` holds the form fields for both create and update, and is the form itself:
+`#[AsFormType]` turns the class into a form type and `#[FormField]` marks each property that becomes a
+field, so there is no separate `ItemType` class. It is abstract: it is never instantiated directly, only
+through `CreateItemMessage` and `UpdateItemMessage`. Declare fields as public properties with their default
+values directly on the class, no constructor.
 
 ```php
 <?php
 
 namespace App\DataTransferObject;
 
+use Symfony\Component\Form\Attribute\AsFormType;
+use Symfony\Component\Form\Attribute\FormField;
 use Symfony\Component\Validator\Constraints\NotBlank;
 
+#[AsFormType]
 abstract class ItemDataTransferObject
 {
+    #[FormField]
     #[NotBlank]
     public string $name = '';
 }
 ```
+
+The controllers pass the DTO class to `createForm()` as the form type name:
+
+```php
+$form = $this->createForm(ItemDataTransferObject::class, new CreateItemMessage());
+$form = $this->createForm(ItemDataTransferObject::class, new UpdateItemMessage($item));
+```
+
+Two details that make this work with the message classes:
+
+- The DTO being abstract is fine. Abstract data classes are registered as form types on purpose, so
+  that concrete subclasses can inherit their fields. Nothing instantiates `ItemDataTransferObject`
+  here either — the controller always passes a message instance.
+- `CreateItemMessage` and `UpdateItemMessage` need no attribute of their own. They extend the DTO, and
+  `data_class` is satisfied by any instance of it. Add `#[AsFormType]` to a message class only when it
+  should have extra fields of its own; it then inherits the parent's fields and adds to them.
+
+Write a form class (`App\Form\Item\ItemType` extending `AbstractType`) only when the form needs more
+than a field list: form events, a data transformer, a field computed at runtime, or an option whose
+value is a service. Option values on `#[FormField]` are compiled into the container and must be
+scalars, arrays, enums, `null`, or a `Symfony\Component\DependencyInjection\Reference`. See
+[forms.md](forms.md#declaring-fields-with-attributes).
+
+### Enum fields
+
+To show a backed enum's cases as translated labels, implement `TranslatableInterface` on the enum:
+
+```php
+<?php
+
+namespace App\Enum;
+
+use Symfony\Contracts\Translation\TranslatableInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+enum ItemStatus: string implements TranslatableInterface
+{
+    case Draft = 'draft';
+    case Published = 'published';
+
+    public function trans(TranslatorInterface $translator, ?string $locale = null): string
+    {
+        return $translator->trans('item.status.' . $this->value, locale: $locale);
+    }
+}
+```
+
+An `EnumType` field (`#[FormField(EnumType::class, ['class' => ItemStatus::class])]`) then uses these labels
+without a `choice_label` option, and in Twig you pass the case
+straight through the filter: `{{ item.status|trans }}`. Use keys in the form `<entity>.<field>.<case-value>`, e.g.
+`item.status.draft`.
 
 ## Messages
 
@@ -221,64 +275,6 @@ namespace App\Exception\Item;
 
 final class ItemNotFoundException extends \RuntimeException {}
 ```
-
-## Form type
-
-A single `ItemType` is used for both create and update.
-
-```php
-<?php
-
-namespace App\Form\Item;
-
-use App\DataTransferObject\ItemDataTransferObject;
-use Symfony\Component\Form\AbstractType;
-use Symfony\Component\Form\Extension\Core\Type\TextType;
-use Symfony\Component\Form\FormBuilderInterface;
-use Symfony\Component\OptionsResolver\OptionsResolver;
-
-/** @extends AbstractType<ItemDataTransferObject> */
-final class ItemType extends AbstractType
-{
-    public function buildForm(FormBuilderInterface $builder, array $options): void
-    {
-        $builder->add('name', TextType::class);
-    }
-
-    public function configureOptions(OptionsResolver $resolver): void
-    {
-        $resolver->setDefaults(['data_class' => ItemDataTransferObject::class]);
-    }
-}
-```
-
-### Enum fields
-
-To show a backed enum's cases as translated labels, implement `TranslatableInterface` on the enum:
-
-```php
-<?php
-
-namespace App\Enum;
-
-use Symfony\Contracts\Translation\TranslatableInterface;
-use Symfony\Contracts\Translation\TranslatorInterface;
-
-enum ItemStatus: string implements TranslatableInterface
-{
-    case Draft = 'draft';
-    case Published = 'published';
-
-    public function trans(TranslatorInterface $translator, ?string $locale = null): string
-    {
-        return $translator->trans('item.status.' . $this->value, locale: $locale);
-    }
-}
-```
-
-An `EnumType` field then uses these labels without a `choice_label` option, and in Twig you pass the case
-straight through the filter: `{{ item.status|trans }}`. Use keys in the form `<entity>.<field>.<case-value>`, e.g.
-`item.status.draft`.
 
 ## Repository
 
@@ -471,7 +467,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Item\Admin;
 
-use App\Form\Item\ItemType;
+use App\DataTransferObject\ItemDataTransferObject;
 use App\Message\Item\CreateItemMessage;
 use SumoCoders\FrameworkCoreBundle\Attribute\Breadcrumb;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -494,7 +490,7 @@ final class CreateController extends AbstractController
 
     public function __invoke(Request $request): Response
     {
-        $form = $this->createForm(ItemType::class, new CreateItemMessage());
+        $form = $this->createForm(ItemDataTransferObject::class, new CreateItemMessage());
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
@@ -520,8 +516,8 @@ declare(strict_types=1);
 
 namespace App\Controller\Item\Admin;
 
+use App\DataTransferObject\ItemDataTransferObject;
 use App\Entity\Item;
-use App\Form\Item\ItemType;
 use App\Message\Item\UpdateItemMessage;
 use SumoCoders\FrameworkCoreBundle\Attribute\Breadcrumb;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -544,7 +540,7 @@ final class UpdateController extends AbstractController
 
     public function __invoke(Request $request, Item $item): Response
     {
-        $form = $this->createForm(ItemType::class, new UpdateItemMessage($item));
+        $form = $this->createForm(ItemDataTransferObject::class, new UpdateItemMessage($item));
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {

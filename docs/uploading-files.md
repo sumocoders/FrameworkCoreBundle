@@ -120,8 +120,9 @@ class User
 
 use App\ValueObject\UserDocument;
 use SumoCoders\FrameworkCoreBundle\Form\Type\FileType;
+use Symfony\Component\Form\Attribute\FormField;
 
-$builder->add('document', FileType::class, [
+#[FormField(FileType::class, [
     'file_class'          => UserDocument::class,
     'label'               => 'forms.labels.document',
     'help'                => 'forms.help.document',
@@ -131,7 +132,8 @@ $builder->add('document', FileType::class, [
     'show_remove_file'    => true,
     'remove_file_label'   => 'forms.labels.removeFile',
     'required_file_error' => 'forms.not_blank',
-]);
+])]
+public ?UserDocument $document = null;
 ```
 
 See [forms.md](forms.md) for the full `FileType` options reference.

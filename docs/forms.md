@@ -5,6 +5,68 @@ built-in Symfony form types.
 
 ---
 
+## Declaring fields with attributes
+
+Declare forms with attributes by default. Put `#[AsFormType]` on the class that holds the data (usually a
+DTO) and `#[FormField]` on each property that should become a field; the class name is then usable wherever
+a form type name is expected. No separate `AbstractType` class is needed.
+
+```php
+<?php
+
+namespace App\Dto;
+
+use App\ValueObject\UserPhoto;
+use SumoCoders\FrameworkCoreBundle\Form\Type\ImageType;
+use Symfony\Component\Form\Attribute\AsFormType;
+use Symfony\Component\Form\Attribute\FormField;
+use Symfony\Component\Form\Extension\Core\Type\EmailType;
+use Symfony\Component\Validator\Constraints\NotBlank;
+
+#[AsFormType]
+class ProfileData
+{
+    // no type given: it is guessed from the property type
+    #[FormField]
+    #[NotBlank]
+    public string $name = '';
+
+    #[FormField(EmailType::class)]
+    public ?string $email = null;
+
+    #[FormField(ImageType::class, ['image_class' => UserPhoto::class, 'required' => false])]
+    public ?UserPhoto $photo = null;
+}
+```
+
+```php
+$form = $this->createForm(ProfileData::class, $profileData);
+```
+
+Validation stays where it already is: constraints are read from the validator attributes on the same
+properties, not from `#[FormField]`.
+
+**Use a form class instead when** the form needs form events, a data transformer, a field that only
+exists at runtime, or an option whose value is a service or a closure. Option values on `#[FormField]`
+are compiled into the container, so they must be scalars, arrays, enums, `null`, or a
+`Symfony\Component\DependencyInjection\Reference`. Anything else fails with *"only scalar, array, enum
+and service reference values can be compiled"*. To add that logic to an attribute-declared form without
+giving up the attributes, write an `AbstractTypeExtension` whose `getExtendedTypes()` yields the data
+class.
+
+Two things to know about registration:
+
+- The class is picked up through container autoconfiguration, so it has to be inside the `src/` scan.
+  The default `config/services.yaml` excludes `src/Entity/`, so entities are not registered unless you
+  add them yourself. DTOs under `src/Dto/` or `src/DataTransferObject/` work out of the box.
+- Mistakes — a duplicate field name, an unknown form type, `data_class` set on `#[AsFormType]` — are
+  reported when the container compiles, not on the first request.
+
+The examples below show the `#[FormField]` declaration. In a form class, pass the same options to
+`$builder->add()`.
+
+---
+
 ## Custom form types
 
 ### ImageType
@@ -17,18 +79,21 @@ See [uploading-images.md](uploading-images.md) for creating the required `Abstra
 ```php
 <?php
 
+use App\ValueObject\UserPhoto;
 use SumoCoders\FrameworkCoreBundle\Form\Type\ImageType;
+use Symfony\Component\Form\Attribute\FormField;
 
-$builder->add('photo', ImageType::class, [
-    'image_class'           => UserPhoto::class,
-    'label'                 => 'forms.labels.photo',
-    'help'                  => 'forms.help.photo',
-    'accept'                => 'image/jpeg,image/png,image/webp',
-    'show_preview'          => true,
-    'show_remove_image'     => true,
-    'remove_image_label'    => 'forms.labels.removeImage',
-    'required_image_error'  => 'forms.not_blank',
-]);
+#[FormField(ImageType::class, [
+    'image_class'          => UserPhoto::class,
+    'label'                => 'forms.labels.photo',
+    'help'                 => 'forms.help.photo',
+    'accept'               => 'image/jpeg,image/png,image/webp',
+    'show_preview'         => true,
+    'show_remove_image'    => true,
+    'remove_image_label'   => 'forms.labels.removeImage',
+    'required_image_error' => 'forms.not_blank',
+])]
+public ?UserPhoto $photo = null;
 ```
 
 **Options:**
@@ -55,19 +120,22 @@ See [uploading-files.md](uploading-files.md) for creating the required `Abstract
 ```php
 <?php
 
+use App\ValueObject\UserDocument;
 use SumoCoders\FrameworkCoreBundle\Form\Type\FileType;
+use Symfony\Component\Form\Attribute\FormField;
 
-$builder->add('document', FileType::class, [
-    'file_class'         => UserDocument::class,
-    'label'              => 'forms.labels.document',
-    'help'               => 'forms.help.document',
-    'accept'             => 'application/pdf',
-    'show_preview'       => true,
-    'preview_label'      => 'forms.labels.viewCurrentFile',
-    'show_remove_file'   => true,
-    'remove_file_label'  => 'forms.labels.removeFile',
+#[FormField(FileType::class, [
+    'file_class'          => UserDocument::class,
+    'label'               => 'forms.labels.document',
+    'help'                => 'forms.help.document',
+    'accept'              => 'application/pdf',
+    'show_preview'        => true,
+    'preview_label'       => 'forms.labels.viewCurrentFile',
+    'show_remove_file'    => true,
+    'remove_file_label'   => 'forms.labels.removeFile',
     'required_file_error' => 'forms.not_blank',
-]);
+])]
+public ?UserDocument $document = null;
 ```
 
 **Options:**
@@ -95,21 +163,14 @@ A select field restricted to valid Belgian postcodes. Internally uses a predefin
 
 use SumoCoders\FrameworkCoreBundle\Form\Type\BelgiumPostCodeType;
 use SumoCoders\FrameworkCoreBundle\ValueObject\BelgiumPostCode;
+use Symfony\Component\Form\Attribute\AsFormType;
+use Symfony\Component\Form\Attribute\FormField;
 use Symfony\Component\Validator\Constraints\NotBlank;
 
-$builder->add('postcode', BelgiumPostCodeType::class);
-```
-
-Add a `BelgiumPostCode` property to your DTO:
-
-```php
-<?php
-
-use SumoCoders\FrameworkCoreBundle\ValueObject\BelgiumPostCode;
-use Symfony\Component\Validator\Constraints\NotBlank;
-
+#[AsFormType]
 class AddressData
 {
+    #[FormField(BelgiumPostCodeType::class)]
     #[NotBlank]
     public ?BelgiumPostCode $postcode = null;
 }
@@ -142,14 +203,24 @@ Adds drag-and-drop reordering and minimum/maximum item count validation to `Coll
 | `maximum_required_items` | `int\|null` | `null`                    | Maximum number of items allowed (`null` = unlimited) |
 
 ```php
-$builder->add('contacts', CollectionType::class, [
-    'entry_type'            => ContactType::class,
-    'allow_add'             => true,
-    'allow_delete'          => true,
+<?php
+
+use App\Dto\ContactData;
+use Symfony\Component\Form\Attribute\FormField;
+use Symfony\Component\Form\Extension\Core\Type\CollectionType;
+
+#[FormField(CollectionType::class, [
+    'entry_type'             => ContactData::class,
+    'allow_add'              => true,
+    'allow_delete'           => true,
     'minimum_required_items' => 1,
     'maximum_required_items' => 5,
-]);
+])]
+public array $contacts = [];
 ```
+
+`entry_type` takes any form type name, so it accepts an `#[AsFormType]` DTO class (`ContactData`)
+just as well as a form class name.
 
 #### Reusing the row markup in your own form theme
 
@@ -192,9 +263,13 @@ Adds a show/hide toggle button to `PasswordType` fields.
 To disable the toggle on a specific field:
 
 ```php
-$builder->add('apiKey', PasswordType::class, [
-    'toggle' => false,
-]);
+<?php
+
+use Symfony\Component\Form\Attribute\FormField;
+use Symfony\Component\Form\Extension\Core\Type\PasswordType;
+
+#[FormField(PasswordType::class, ['toggle' => false])]
+public ?string $apiKey = null;
 ```
 
 ---
@@ -211,11 +286,25 @@ To provide a custom translation, add a key to your translation file:
 Username: 'Enter your username'
 ```
 
-No change to the form builder is needed.
+No change to the form declaration is needed.
 
 ---
 
 ## Internals
+
+### Attribute-declared forms and this bundle
+
+- The type extensions in `src/Form/Extension/` target the built-in Symfony types, not a declaration
+  style, so they apply unchanged to a field declared with `#[FormField(DateType::class)]`. Flatpickr,
+  the password toggle, and the collection UI behave the same in both styles.
+- Every option the bundle's own types accept is a scalar, a string FQCN, or an array, so all of them
+  survive the compile-time check that rejects closures and other non-compilable option values.
+- `data_class` cannot be set in `#[AsFormType(options: [...])]` — the annotated class *is* the data
+  class, and passing it throws while the container compiles.
+- Abstract classes carrying `#[AsFormType]` are registered too, specifically so concrete subclasses can
+  inherit their fields. A subclass picks up the fields of the closest ancestor that also has
+  `#[AsFormType]`; without such an ancestor the parent type is `FormType`. See
+  [crud.md](crud.md#datatransferobject) for how that is used for create/update message classes.
 
 ### `ImageType` / `FileType` — control flow
 

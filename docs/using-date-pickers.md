@@ -17,10 +17,29 @@ The `widget` option must be `single_text` (the bundle default). Do not set `html
 ```php
 <?php
 
+use Symfony\Component\Form\Attribute\FormField;
+use Symfony\Component\Form\Extension\Core\Type\DateType;
+
+#[FormField(DateType::class)]
+public ?\DateTimeInterface $date = null;
+```
+
+To pre-fill the field, give the property a value (in the DTO's constructor, or by passing a filled DTO to
+`createForm()`) instead of using the `'data'` option.
+
+### Bounds known only at runtime
+
+Attribute option values are compiled into the container, so a `minimum_date` computed from
+`\DateTimeImmutable` cannot go in `#[FormField]`. Add that field in a form class instead:
+
+```php
+<?php
+
 use Symfony\Component\Form\Extension\Core\Type\DateType;
 
 $builder->add('date', DateType::class, [
-    'data' => new \DateTime(),
+    'minimum_date' => (new \DateTimeImmutable('last week'))->format('d/m/Y'),
+    'maximum_date' => (new \DateTimeImmutable('next week'))->format('d/m/Y'),
 ]);
 ```
 
@@ -35,11 +54,11 @@ The bundle adds two convenience options to the date/time types:
 | `format`       | `string`       | `'dd/MM/yyyy'` | Display format (ICU date format, same as Symfony's `format` option). Only the bundle's default patterns (`dd/MM/yyyy`, `HH:mm`, `dd/MM/yyyy HH:mm`) are mapped to a Flatpickr `data-date-format` |
 
 ```php
-$builder->add('date', DateType::class, [
-    'data'         => new \DateTime(),
-    'minimum_date' => (new \DateTimeImmutable('last week'))->format('d/m/Y'),
-    'maximum_date' => (new \DateTimeImmutable('next week'))->format('d/m/Y'),
-]);
+#[FormField(DateType::class, [
+    'minimum_date' => '01/01/2026',
+    'maximum_date' => '31/12/2026',
+])]
+public ?\DateTimeInterface $date = null;
 ```
 
 ## Passing additional Flatpickr options
@@ -49,16 +68,15 @@ kebab-case:
 
 - `minDate` → `data-min-date`
 - `showMonths` → `data-show-months`
+
 ```php
-$builder->add('date', DateType::class, [
-    'data'         => new \DateTime(),
-    'minimum_date' => (new \DateTimeImmutable('last week'))->format('d/m/Y'),
-    'maximum_date' => (new \DateTimeImmutable('next week'))->format('d/m/Y'),
-    'attr'         => [
-        'data-min-date'   => '01/01/1993',
+#[FormField(DateType::class, [
+    'attr' => [
+        'data-min-date'    => '01/01/1993',
         'data-show-months' => 2,
     ],
-]);
+])]
+public ?\DateTimeInterface $date = null;
 ```
 
 ## Troubleshooting

@@ -10,7 +10,7 @@ standalone application. It is installed into projects via `sumocoders/applicatio
 Requirements:
 
 - PHP ^8.5
-- Symfony ^8.0,
+- Symfony ^8.2,
 - Doctrine ^3.3.
 
 ## Commands
@@ -90,7 +90,9 @@ For invokable controllers, prefer placing `#[Route]`, `#[Breadcrumb]`, and `#[Ti
   impersonator) user identifier to the Sentry scope. Always active when a Sentry hub is registered — no
   configuration option to disable it. See `docs/sentry-user-context.md`.
 - **Forms** (`src/Form/`): custom types (`ImageType`, `FileType`, `BelgiumPostCodeType`) and extensions wiring date
-  pickers, toggle-password, and collection UI. See `docs/forms.md`.
+  pickers, toggle-password, and collection UI. The docs declare forms with `#[AsFormType]` / `#[FormField]` on the
+  DTO (Symfony 8.2); no `$builder->add()` variants, except where attributes cannot express it. Write a form class for
+  events, transformers, runtime-computed options, or service-valued options. See `docs/forms.md`.
 - **DBAL types** (`src/DBALType/`): `EncryptedDBALType`, `AbstractImageType`, `AbstractFileType` for custom column
   handling. See `docs/encrypted.md`, `docs/uploading-files.md`, `docs/uploading-images.md`.
 - **Twig** (`src/Twig/`): `FrameworkExtension`, `PaginatorExtension`, `ContentExtension`; `PageTitle` is available as a

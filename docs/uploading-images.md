@@ -122,8 +122,9 @@ class User
 
 use App\ValueObject\UserAvatar;
 use SumoCoders\FrameworkCoreBundle\Form\Type\ImageType;
+use Symfony\Component\Form\Attribute\FormField;
 
-$builder->add('avatar', ImageType::class, [
+#[FormField(ImageType::class, [
     'image_class'          => UserAvatar::class,
     'label'                => 'forms.labels.avatar',
     'help'                 => 'forms.help.avatar',
@@ -132,7 +133,8 @@ $builder->add('avatar', ImageType::class, [
     'show_remove_image'    => true,
     'remove_image_label'   => 'forms.labels.removeImage',
     'required_image_error' => 'forms.not_blank',
-]);
+])]
+public ?UserAvatar $avatar = null;
 ```
 
 See [forms.md](forms.md) for the full `ImageType` options reference.

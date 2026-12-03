@@ -66,7 +66,7 @@ Controller behaviour is controlled via PHP 8 attributes, not YAML or annotations
 | `#[Title]`         | method / class  | Explicit page title; supports `{param}` / `{object.property}` interpolation and `parent:` chaining |
 | `#[AuditTrail]`    | entity class    | Enables Doctrine audit logging for that entity; `withData: false` skips field-level diff           |
 | `#[SensitiveData]` | entity property | Masks property value in audit log output                                                           |
-| `#[HasMeta]`       | entity class    | Marks an entity whose embedded `Meta` feeds the page's SEO tags; `meta:` / `slug:` name the getters |
+| `#[HasMeta]`       | entity class    | Marks an entity whose embedded `Meta` feeds the page's SEO tags; `meta:` / `slug:` (default `getMeta` / `getSlug`) name a public method, falling back to a public property of that exact name |
 
 For invokable controllers, prefer placing `#[Route]`, `#[Breadcrumb]`, and `#[Title]` on the class rather than on
 `__invoke`.

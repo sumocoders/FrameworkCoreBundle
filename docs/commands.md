@@ -70,9 +70,11 @@ Typically wired as a scheduled job in the consuming app's `.gitlab-ci.yml`, e.g.
 
 1. Lists currently open merge requests via the GitLab REST API.
 2. **Importmap dependencies**: runs `importmap:outdated --format=json` in-process and keeps only packages whose
-   `latest-status` is `semver-safe-update`. If any remain, it creates a branch, updates each package with
-   `importmap:update`, commits `importmap.php`, and pushes with GitLab MR-creation push options targeting the
-   original branch. Skipped entirely if a merge request titled "Update importmap dependencies" already targets the
+   `latest-status` is `semver-safe-update` and whose latest version is a stable release. Pre-releases (any version
+   with a `-` suffix, such as `2.11.10-rc.2`) are skipped, because `importmap:outdated` takes npm's `latest` dist-tag
+   as-is and some packages publish release candidates under it. If any remain, it creates a branch, updates each
+   package with `importmap:update`, commits `importmap.php`, and pushes with GitLab MR-creation push options
+   targeting the original branch. Skipped entirely if a merge request titled "Update importmap dependencies" already targets the
    same branch.
 3. **Composer dependencies**: runs `composer outdated --direct --minor-only --no-scripts --format=json` and keeps
    only packages whose `latest-status` is `semver-safe-update`, excluding `abandoned` packages even when they are

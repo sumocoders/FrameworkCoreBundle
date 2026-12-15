@@ -78,12 +78,8 @@ class CreatePrForOutdatedDependenciesCommand
 
         // @mago-expect analysis:mixed-assignment
         $outdatedPackages = json_decode($output, true, 512, JSON_THROW_ON_ERROR);
-        $semverSafeUpdatePackages = array_filter(
-            // @mago-expect analysis:mixed-argument
-            $outdatedPackages,
-            // @mago-expect analysis:imprecise-type
-            static fn (array $package): bool => $package['latest-status'] === 'semver-safe-update',
-        );
+        // @mago-expect analysis:mixed-argument
+        $semverSafeUpdatePackages = self::selectImportmapUpdates($outdatedPackages);
 
         if (count($semverSafeUpdatePackages) === 0) {
             return;
@@ -97,6 +93,34 @@ class CreatePrForOutdatedDependenciesCommand
         );
 
         $this->io->success('Created a merge request for updating importmap dependencies.');
+    }
+
+    /**
+     * Keeps the semver-safe updates whose latest version is a stable release. importmap:outdated takes npm's
+     * "latest" dist-tag as-is, and some packages publish pre-releases (e.g. 2.11.10-rc.2) under that tag.
+     *
+     * @param array<int,array{
+     *   name: string,
+     *   current: string,
+     *   latest: string,
+     *   latest-status: string,
+     *   }> $outdatedPackages
+     *
+     * @return array<int,array{
+     *   name: string,
+     *   current: string,
+     *   latest: string,
+     *   latest-status: string,
+     *   }>
+     */
+    public static function selectImportmapUpdates(array $outdatedPackages): array
+    {
+        return array_values(array_filter(
+            $outdatedPackages,
+            // @mago-expect analysis:imprecise-type
+            static fn (array $package): bool => $package['latest-status'] === 'semver-safe-update'
+            && !str_contains($package['latest'], '-'),
+        ));
     }
 
     /**

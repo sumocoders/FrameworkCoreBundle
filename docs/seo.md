@@ -109,15 +109,22 @@ Keep the property non-nullable. Doctrine always instantiates an embeddable durin
 all three columns are `NULL` — so `getMeta()` never returns `null` for an entity loaded from the
 database. Only new objects need a `Meta` of their own, which is what the constructor is for.
 
-`#[HasMeta]` takes two optional arguments, both naming a getter on the entity:
+`#[HasMeta]` takes two optional arguments, each naming a member of the entity:
 
 | Argument | Default | Returns |
 |----------|---------|---------|
 | `meta` | `getMeta` | the `Meta` instance |
 | `slug` | `getSlug` | the slug used in the URL |
 
+The listener calls a public **method with that exact name** first. Only when there is no such method
+does it read a **public property** by that name, as long as it is initialised. When neither exists, the
+entity simply gets no meta tags.
+
+So the defaults call `getMeta()` / `getSlug()`. An entity that exposes public properties instead
+(`public private(set)`, a `get` hook, or plain `public`) names them:
+
 ```php
-#[HasMeta(meta: 'getSeoMeta', slug: 'getUrlSlug')]
+#[HasMeta(meta: 'meta', slug: 'slug')]
 ```
 
 ### Only on public pages
@@ -436,6 +443,8 @@ Override any of them by defining the same key in your application's own `message
   resolving by id render nothing by design.
 - **No meta tags, and the entity *is* resolved by slug**: the controller may take another `#[HasMeta]`
   object earlier in its argument list — only the first one is considered.
+- **No meta tags, and the entity has public `$meta` / `$slug` but no getters**: the defaults look for
+  `getMeta` / `getSlug`. Name the properties: `#[HasMeta(meta: 'meta', slug: 'slug')]`.
 - **The SEO form renders as plain fields, no card**: `@SumoCodersFrameworkCore/Form/fields.html.twig` is
   not in `twig.form_themes`, see [Prerequisites](#prerequisites).
 - **The checkbox does not unlock the field**: the `seo-meta-form` controller is not registered; check
@@ -462,8 +471,14 @@ Override any of them by defining the same key in your application's own `message
 - It walks `$event->getNamedArguments()` and `return`s after the **first** object argument carrying
   `#[HasMeta]`. A controller taking two such entities silently uses whichever comes first in the
   argument list.
+- Both members are resolved by `MetaContextListener::readMember()`: a public method of that name is
+  called (`is_callable`); otherwise a declared property that is public and initialised (or lazy) is
+  read; otherwise the value is `null`. A missing member never throws, and a
+  private, protected, or uninitialised property is skipped instead of erroring. Lazy properties (Doctrine
+  proxies) report as uninitialised, so `isLazy()` is checked too; reading them initialises the proxy,
+  same as calling a getter would.
 - The slug gate compares `$request->attributes->getString($name)` — the route parameter named after the
-  *argument* — against the entity's slug getter. When they differ, nothing is pushed and the page
+  *argument* — against the entity's slug. When they differ, nothing is pushed and the page
   renders no meta tags.
 - `Meta::getMetaTagsInstance()` memoises the `MetaTags` object on the embeddable instance, so controller
   additions made before rendering survive into `meta_tags()`. The instance is not a mapped column; it is

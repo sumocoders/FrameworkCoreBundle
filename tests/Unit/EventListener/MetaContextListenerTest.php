@@ -74,6 +74,43 @@ final class MetaContextListenerTest extends TestCase
         static::assertSame($meta, $this->metaContext->getMeta());
     }
 
+    public function testPublicPropertiesAreReadWhenNamed(): void
+    {
+        $meta = new Meta();
+        $event = $this->createEventWithArguments([new EntityWithPublicProperties($meta)], ['a0' => 'my-slug']);
+
+        $this->listener->onKernelControllerArguments($event);
+
+        static::assertSame($meta, $this->metaContext->getMeta());
+    }
+
+    public function testNullPropertyDoesNotSetContext(): void
+    {
+        $event = $this->createEventWithArguments([new EntityWithNullMetaProperty()], ['a0' => 'my-slug']);
+
+        $this->listener->onKernelControllerArguments($event);
+
+        static::assertNull($this->metaContext->getMeta());
+    }
+
+    public function testPrivatePropertyWithoutMethodDoesNotSetContext(): void
+    {
+        $event = $this->createEventWithArguments([new EntityWithPrivateMeta(new Meta())], ['a0' => 'my-slug']);
+
+        $this->listener->onKernelControllerArguments($event);
+
+        static::assertNull($this->metaContext->getMeta());
+    }
+
+    public function testUninitializedPropertyWithoutMethodDoesNotSetContext(): void
+    {
+        $event = $this->createEventWithArguments([new EntityWithUninitializedMeta()], ['a0' => 'my-slug']);
+
+        $this->listener->onKernelControllerArguments($event);
+
+        static::assertNull($this->metaContext->getMeta());
+    }
+
     public function testMethodReturningNullDoesNotSetContext(): void
     {
         $entity = new EntityWithNullMeta();
@@ -259,6 +296,42 @@ class EntityWithWrongType
     {
         return 'my-slug';
     }
+}
+
+#[HasMeta(meta: 'meta', slug: 'slug')]
+class EntityWithPublicProperties
+{
+    public function __construct(
+        public private(set) Meta $meta,
+        public private(set) string $slug = 'my-slug',
+    ) {
+    }
+}
+
+#[HasMeta(meta: 'meta', slug: 'slug')]
+class EntityWithNullMetaProperty
+{
+    public ?Meta $meta = null;
+    public string $slug = 'my-slug';
+}
+
+#[HasMeta(meta: 'meta', slug: 'slug')]
+class EntityWithPrivateMeta
+{
+    public function __construct(
+        // @mago-expect analysis:unused-property
+        private readonly Meta $meta,
+        // @mago-expect analysis:unused-property
+        private readonly string $slug = 'my-slug',
+    ) {
+    }
+}
+
+#[HasMeta(meta: 'meta', slug: 'slug')]
+class EntityWithUninitializedMeta
+{
+    public Meta $meta;
+    public string $slug = 'my-slug';
 }
 
 class EntityWithoutMeta

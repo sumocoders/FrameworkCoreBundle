@@ -1,5 +1,7 @@
 # Encrypted fields
 
+⚠ Architectural invariant: changes here affect stored-data security and decryptability of existing rows, confirm with a human before changing behavior.
+
 Transparently encrypts and decrypts a Doctrine column using libsodium (`sodium_crypto_secretbox`). The value is stored
 as `TEXT` in the database; PHP reads and writes a plain string. Encryption is field-level, the rest of the entity is
 not affected.

@@ -1,5 +1,7 @@
 # Serializer helpers
 
+⚠ Architectural invariant: changes here affect serialization safety (infinite recursion / entity data exposure), confirm with a human before changing behavior.
+
 Two opt-in helper classes for the Symfony Serializer: `CircularReferenceHandler` and `MaxDepthHandler`. Both prevent
 infinite recursion when serializing bidirectional Doctrine entity relations, by emitting just the related entity's id
 instead of re-serializing (or infinitely recursing into) the full object graph.

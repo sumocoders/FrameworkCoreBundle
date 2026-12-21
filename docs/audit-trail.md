@@ -1,9 +1,9 @@
 # Audit trail
 
-⚠ Architectural invariant: changes here affect compliance/audit-log integrity, confirm with a human before changing behavior.
-
 Logs entity creates, updates, and deletes to the `audit_trail` Monolog channel. Disabled by default. Entities opt in
 with `#[AuditTrail]`.
+
+⚠ Architectural invariant: changes here affect compliance/audit-log integrity, confirm with a human before changing behavior.
 
 ## Prerequisites
 

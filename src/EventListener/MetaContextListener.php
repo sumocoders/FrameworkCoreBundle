@@ -6,6 +6,7 @@ namespace SumoCoders\FrameworkCoreBundle\EventListener;
 
 use Doctrine\Persistence\Proxy;
 use ReflectionClass;
+use ReflectionMethod;
 use ReflectionProperty;
 use SumoCoders\FrameworkCoreBundle\Attribute\HasMeta;
 use SumoCoders\FrameworkCoreBundle\Entity\Meta;
@@ -70,11 +71,12 @@ final readonly class MetaContextListener
     }
 
     /**
-     * Calls a public method of that name; falls back to a publicly readable property of that name; otherwise null.
+     * Calls a declared public method of that name (magic __call() is ignored); falls back to a publicly readable
+     * property of that name; otherwise null.
      */
     private function readMember(object $object, string $name): mixed
     {
-        if (is_callable([$object, $name])) {
+        if (method_exists($object, $name) && new ReflectionMethod($object, $name)->isPublic()) {
             // @mago-expect analysis:string-member-selector
             return $object->{$name}();
         }

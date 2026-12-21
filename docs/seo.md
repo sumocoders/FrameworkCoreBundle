@@ -117,8 +117,9 @@ database. Only new objects need a `Meta` of their own, which is what the constru
 | `slug` | `getSlug` | the slug used in the URL |
 
 The listener calls a public **method with that exact name** first. Only when there is no such method
-does it read a **public property** by that name, as long as it is initialised. When neither exists, the
-entity simply gets no meta tags.
+does it read a **public property** by that name, as long as it is initialised. A magic `__call()` does
+not count as a method, so it never shadows a property. When neither exists, the entity simply gets no
+meta tags.
 
 So the defaults call `getMeta()` / `getSlug()`. An entity that exposes public properties instead
 (`public private(set)`, a `get` hook, or plain `public`) names them:
@@ -471,9 +472,11 @@ Override any of them by defining the same key in your application's own `message
 - It walks `$event->getNamedArguments()` and `return`s after the **first** object argument carrying
   `#[HasMeta]`. A controller taking two such entities silently uses whichever comes first in the
   argument list.
-- Both members are resolved by `MetaContextListener::readMember()`: a public method of that name is
-  called (`is_callable`); otherwise a declared property that is public and initialised (or lazy) is
-  read; otherwise the value is `null`. A missing member never throws, and a
+- Both members are resolved by `MetaContextListener::readMember()`: a declared public method of that
+  name is called (`method_exists` + `ReflectionMethod::isPublic()`; `__call()` is deliberately not
+  considered, since `is_callable` would report every name as callable and skip the property fallback);
+  otherwise a property that is public and initialised (or lazy) is read, including a dynamic one on an
+  `#[AllowDynamicProperties]` class; otherwise the value is `null`. A missing member never throws, and a
   private, protected, or uninitialised property is skipped instead of erroring. Lazy properties (Doctrine
   proxies) report as uninitialised, so `isLazy()` is checked too; reading them initialises the proxy,
   same as calling a getter would.

@@ -84,6 +84,29 @@ final class MetaContextListenerTest extends TestCase
         static::assertSame($meta, $this->metaContext->getMeta());
     }
 
+    public function testMagicCallDoesNotShadowPublicProperty(): void
+    {
+        $meta = new Meta();
+        $event = $this->createEventWithArguments([new EntityWithMagicCall($meta)], ['a0' => 'my-slug']);
+
+        $this->listener->onKernelControllerArguments($event);
+
+        static::assertSame($meta, $this->metaContext->getMeta());
+    }
+
+    public function testDynamicPublicPropertyIsRead(): void
+    {
+        $meta = new Meta();
+        $entity = new EntityWithDynamicProperties();
+        $entity->meta = $meta;
+        $entity->slug = 'my-slug';
+        $event = $this->createEventWithArguments([$entity], ['a0' => 'my-slug']);
+
+        $this->listener->onKernelControllerArguments($event);
+
+        static::assertSame($meta, $this->metaContext->getMeta());
+    }
+
     public function testNullPropertyDoesNotSetContext(): void
     {
         $event = $this->createEventWithArguments([new EntityWithNullMetaProperty()], ['a0' => 'my-slug']);
@@ -306,6 +329,28 @@ class EntityWithPublicProperties
         public private(set) string $slug = 'my-slug',
     ) {
     }
+}
+
+#[HasMeta(meta: 'meta', slug: 'slug')]
+class EntityWithMagicCall
+{
+    public function __construct(
+        public private(set) Meta $meta,
+        public private(set) string $slug = 'my-slug',
+    ) {
+    }
+
+    /** @param array<mixed> $arguments */
+    public function __call(string $name, array $arguments): never
+    {
+        throw new \BadMethodCallException($name);
+    }
+}
+
+#[\AllowDynamicProperties]
+#[HasMeta(meta: 'meta', slug: 'slug')]
+class EntityWithDynamicProperties
+{
 }
 
 #[HasMeta(meta: 'meta', slug: 'slug')]

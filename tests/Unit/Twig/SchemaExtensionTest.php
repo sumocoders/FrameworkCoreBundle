@@ -69,6 +69,6 @@ final class SchemaExtensionTest extends TestCase
         // Exactly one closing tag: the one the filter writes itself.
         static::assertSame(1, substr_count($output, '</script>'));
         static::assertStringNotContainsString('<img', $output);
-        static::assertStringContainsString('\\u003C/script\\u003E', $output);
+        static::assertStringContainsString('\\u003C\\/script\\u003E', $output);
     }
 }

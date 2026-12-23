@@ -180,6 +180,9 @@ in a template needs either a real uploaded file at render time or a `FALLBACK_IM
 `FALLBACK_IMAGE` must be an absolute public path (e.g. `/images/no-avatar.png`) — it's returned as-is, not resolved
 relative to `getUploadDir()`.
 
+`ImageType` works on a clone of the image and names a new upload before the flush, so Doctrine ORM 3.8+ detects
+the change. See the Internals section of [uploading-files.md](uploading-files.md) for the details.
+
 ## Troubleshooting
 
 - **Image not uploaded after form submit**: verify the three lifecycle methods (`prepareToUpload`, `upload`, `remove`)
@@ -188,5 +191,8 @@ relative to `getUploadDir()`.
   a relative path
 - **Old image not deleted on replace**: ensure `prepareToUpload()` is called in `PreUpdate`; it stores the old filename
   for deletion during `upload()`
+- **Image replaced by the fallback after an update (Doctrine ORM 3.8+)**: the image Doctrine holds as the original
+  got mutated, or the new file had no name before the flush. Use `ImageType`, or see the Internals section of
+  [uploading-files.md](uploading-files.md)
 - **Preview not showing in form**: the `ImageType` calls `getWebPath()` on the current value; check the file exists at
   the returned path

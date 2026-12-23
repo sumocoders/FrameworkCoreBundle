@@ -6,6 +6,8 @@ instead of re-serializing (or infinitely recursing into) the full object graph.
 
 Code: `src/Serializer/CircularReferenceHandler.php`, `src/Serializer/MaxDepthHandler.php`
 
+⚠ Architectural invariant: changes here affect serialization safety (infinite recursion / entity data exposure), confirm with a human before changing behavior.
+
 ## Prerequisites
 
 - `symfony/serializer` installed and configured (included by default in most Symfony projects).

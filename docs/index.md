@@ -15,25 +15,25 @@ Requirements:
 
 ## Subsystems
 
-| Doc                                                | What it does                                                                           |
-|----------------------------------------------------|----------------------------------------------------------------------------------------|
-| [crud.md](crud.md)                                 | Standard CRUD pattern: controllers, DTO with form attributes, templates, translations  |
-| [breadcrumb.md](breadcrumb.md)                     | `#[Breadcrumb]` attribute, builds breadcrumb trails from controller annotations        |
-| [title.md](title.md)                               | `#[Title]` attribute, sets the page `<title>` and `<h1>`                               |
-| [seo.md](seo.md)                                   | `#[HasMeta]`, `Meta` embeddable, `SeoType` form, `meta_tags()` and schema.org output   |
-| [audit-trail.md](audit-trail.md)                   | `#[AuditTrail]` attribute, logs entity creates/updates/deletes                         |
-| [sentry-user-context.md](sentry-user-context.md)   | Attaches the authenticated (and impersonator) user id to the Sentry scope             |
-| [nonce-generator.md](nonce-generator.md)           | `NonceGenerator`, lets a request supply its own CSP nonce via `X-CSP-Nonce`           |
-| [commands.md](commands.md)                         | Console commands: translation extraction and dependency-update merge requests         |
-| [pagination.md](pagination.md)                     | `Paginator`, wraps a Doctrine QueryBuilder for paginated results                       |
-| [serializer.md](serializer.md)                     | `CircularReferenceHandler` + `MaxDepthHandler`, opt-in Symfony Serializer id resolvers |
-| [menu.md](menu.md)                                 | `MenuBuilder` + `ConfigureMenuEvent`, KnpMenu-based navigation                         |
-| [quick-search.md](quick-search.md)                 | Cmd+K search modal over the menu and application-defined providers                     |
-| [forms.md](forms.md)                               | `#[AsFormType]` forms, custom types (`ImageType`, `FileType`, ...) and type extensions |
-| [uploading-files.md](uploading-files.md)           | `AbstractFile` + DBAL type, file upload value objects wired to Doctrine                |
-| [uploading-images.md](uploading-images.md)         | `AbstractImage` + DBAL type, image upload value objects with fallback support          |
-| [encrypted.md](encrypted.md)                       | `EncryptedDBALType` via libsodium, and `symfony/key-management` with blind indexes     |
-| [mails.md](mails.md)                               | Bundle email base template and async dispatch pattern                                  |
+| Doc                                                | What it does                                                                           | ⚠ |
+|----------------------------------------------------|----------------------------------------------------------------------------------------|---|
+| [crud.md](crud.md)                                 | Standard CRUD pattern: controllers, DTO with form attributes, templates, translations  |   |
+| [breadcrumb.md](breadcrumb.md)                     | `#[Breadcrumb]` attribute, builds breadcrumb trails from controller annotations        |   |
+| [title.md](title.md)                               | `#[Title]` attribute, sets the page `<title>` and `<h1>`                               |   |
+| [seo.md](seo.md)                                   | `#[HasMeta]`, `Meta` embeddable, `SeoType` form, `meta_tags()` and schema.org output   |   |
+| [audit-trail.md](audit-trail.md)                   | `#[AuditTrail]` attribute, logs entity creates/updates/deletes                         | ⚠ |
+| [sentry-user-context.md](sentry-user-context.md)   | Attaches the authenticated (and impersonator) user id to the Sentry scope             |   |
+| [nonce-generator.md](nonce-generator.md)           | `NonceGenerator`, lets a request supply its own CSP nonce via `X-CSP-Nonce`           |   |
+| [commands.md](commands.md)                         | Console commands: translation extraction and dependency-update merge requests         |   |
+| [pagination.md](pagination.md)                     | `Paginator`, wraps a Doctrine QueryBuilder for paginated results                       |   |
+| [serializer.md](serializer.md)                     | `CircularReferenceHandler` + `MaxDepthHandler`, opt-in Symfony Serializer id resolvers | ⚠ |
+| [menu.md](menu.md)                                 | `MenuBuilder` + `ConfigureMenuEvent`, KnpMenu-based navigation                         |   |
+| [quick-search.md](quick-search.md)                 | Cmd+K search modal over the menu and application-defined providers                     |   |
+| [forms.md](forms.md)                               | `#[AsFormType]` forms, custom types (`ImageType`, `FileType`, ...) and type extensions |   |
+| [uploading-files.md](uploading-files.md)           | `AbstractFile` + DBAL type, file upload value objects wired to Doctrine                |   |
+| [uploading-images.md](uploading-images.md)         | `AbstractImage` + DBAL type, image upload value objects with fallback support          |   |
+| [encrypted.md](encrypted.md)                       | `EncryptedDBALType` via libsodium, and `symfony/key-management` with blind indexes     | ⚠ |
+| [mails.md](mails.md)                               | Bundle email base template and async dispatch pattern                                  |   |
 | [twig-extensions.md](twig-extensions.md)           | `theme`/`sidebarIsOpen`/`content`/`asset_content` Twig functions and the `ucfirst` filter |
 | [using-date-pickers.md](using-date-pickers.md)     | Date/time picker form type extensions                                                  |
 | [button-locations.md](button-locations.md)         | Toolbar and form submit button placement conventions                                   |

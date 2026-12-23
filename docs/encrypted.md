@@ -8,6 +8,8 @@ This is the bundle's own DBAL type and it stays the default choice. When you nee
 keep the keys in a real key management system, use Symfony's `KeyManagement` component instead — see
 [Using symfony/key-management](#using-symfonykey-management).
 
+⚠ Architectural invariant: changes here affect stored-data security and decryptability of existing rows, confirm with a human before changing behavior.
+
 ## Which one to use
 
 | Need                                                | Use                                      |

@@ -59,8 +59,9 @@ class ImageType extends AbstractType
             )
             ->addModelTransformer(
                 new CallbackTransformer(
+                    // Let the form work on a copy, Doctrine compares against the instance it holds as the original
                     // @mago-expect analysis:missing-return-type
-                    static fn (?AbstractImage $image = null) => $image,
+                    static fn (?AbstractImage $image = null) => $image === null ? null : clone $image,
                     // @mago-expect analysis:missing-parameter-type
                     static function ($image) use ($options): AbstractImage {
                         if (!$image instanceof AbstractImage && !$image instanceof stdClass) {
@@ -76,8 +77,12 @@ class ImageType extends AbstractType
                             $image = $imageClass::fromUploadedFile($image->getFile());
                         }
 
+                        // Name a new upload before the flush, so its database value differs from the current one
+                        // @mago-expect analysis:mixed-method-access
+                        $image->prepareToUpload();
+
                         // return a clone to make sure that doctrine will do the lifecycle callbacks
-                        // @mago-expect analysis:mixed-return-statement,mixed-clone
+                        // @mago-expect analysis:less-specific-return-statement,mixed-clone
                         // @phpstan-ignore return.type
                         return clone $image;
                     },

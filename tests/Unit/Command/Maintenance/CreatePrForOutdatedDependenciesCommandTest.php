@@ -54,6 +54,75 @@ final class CreatePrForOutdatedDependenciesCommandTest extends TestCase
         );
     }
 
+    public function testBuildComposerUpdateCommandOnlyUpdatesTheGivenPackage(): void
+    {
+        $command = CreatePrForOutdatedDependenciesCommand::buildComposerUpdateCommand('symfony/yaml', false);
+
+        static::assertSame(['composer', 'update', 'symfony/yaml'], array_slice($command, 0, 3));
+        static::assertNotContains('--with-all-dependencies', $command);
+        static::assertContains('--no-install', $command);
+    }
+
+    public function testBuildCombinedComposerUpdateCommandUpdatesAllPackagesWithTheirDependencies(): void
+    {
+        $command = CreatePrForOutdatedDependenciesCommand::buildCombinedComposerUpdateCommand(
+            ['symfony/security-bundle', 'symfony/yaml'],
+            false,
+        );
+
+        static::assertSame(
+            ['composer', 'update', 'symfony/security-bundle', 'symfony/yaml', '--with-all-dependencies'],
+            array_slice($command, 0, 5),
+        );
+        static::assertContains('--minimal-changes', $command);
+        static::assertContains('--no-install', $command);
+    }
+
+    public function testBuildCombinedComposerUpdateCommandKeepsPluginsEnabledSoFlexRestrictsSymfonyVersions(): void
+    {
+        $command = CreatePrForOutdatedDependenciesCommand::buildCombinedComposerUpdateCommand(['symfony/yaml'], false);
+
+        static::assertNotContains('--no-plugins', $command);
+    }
+
+    public function testBuildComposerUpdateCommandUsesTheSymfonyBinaryWhenAvailable(): void
+    {
+        $command = CreatePrForOutdatedDependenciesCommand::buildComposerUpdateCommand(
+            'symfony/yaml',
+            '/usr/local/bin/symfony',
+        );
+
+        static::assertSame(
+            ['/usr/local/bin/symfony', 'composer', 'update', 'symfony/yaml'],
+            array_slice($command, 0, 4),
+        );
+    }
+
+    public function testBuildVersionMessagesOnlyListsUpdatedPackagesWithTheirLockedVersion(): void
+    {
+        static::assertSame(
+            ['  * symfony/security-bundle (v8.1.11 → v8.1.15)'],
+            CreatePrForOutdatedDependenciesCommand::buildVersionMessages(
+                ['symfony/security-bundle', 'sumocoders/framework-core-bundle'],
+                ['symfony/security-bundle' => 'v8.1.11', 'sumocoders/framework-core-bundle' => 'v20.0.2'],
+                ['symfony/security-bundle' => 'v8.1.15', 'sumocoders/framework-core-bundle' => 'v20.0.2'],
+            ),
+        );
+    }
+
+    public function testLockedVersionsIncludesDevPackages(): void
+    {
+        $composerLock = json_encode([
+            'packages' => [['name' => 'symfony/yaml', 'version' => 'v8.1.15']],
+            'packages-dev' => [['name' => 'phpstan/phpstan', 'version' => '2.4.1']],
+        ], JSON_THROW_ON_ERROR);
+
+        static::assertSame(
+            ['symfony/yaml' => 'v8.1.15', 'phpstan/phpstan' => '2.4.1'],
+            CreatePrForOutdatedDependenciesCommand::lockedVersions($composerLock),
+        );
+    }
+
     /**
      * @return array{name: string, current: string, latest: string, latest-status: string}
      */

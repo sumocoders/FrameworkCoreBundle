@@ -221,6 +221,118 @@ class CreatePrForOutdatedDependenciesCommand
     }
 
     /**
+     * Updates a single package, without touching any other package. Nothing is installed, as that would replace the
+     * code of the running command.
+     *
+     * @return array<int,string>
+     */
+    public static function buildComposerUpdateCommand(string $packageName, string|bool $symfonyBinary): array
+    {
+        return self::composerUpdate([$packageName], ['--no-plugins'], $symfonyBinary);
+    }
+
+    /**
+     * Updates packages that can't be updated one by one because they need a newer version of another locked package.
+     * All outdated packages have to be passed, as the conflicting package is often a dependency of one of the others.
+     *
+     * Plugins stay enabled because Symfony Flex enforces `extra.symfony.require`. Without it, indirect Symfony packages
+     * would be updated to a newer minor version than the project allows.
+     *
+     * @param array<int,string> $packageNames
+     *
+     * @return array<int,string>
+     */
+    public static function buildCombinedComposerUpdateCommand(array $packageNames, string|bool $symfonyBinary): array
+    {
+        return self::composerUpdate(
+            $packageNames,
+            ['--with-all-dependencies', '--minimal-changes'],
+            $symfonyBinary,
+        );
+    }
+
+    /**
+     * @param array<int,string> $packageNames
+     * @param array<int,string> $options
+     *
+     * @return array<int,string>
+     */
+    private static function composerUpdate(array $packageNames, array $options, string|bool $symfonyBinary): array
+    {
+        $command = [
+            'composer',
+            'update',
+            ...array_values($packageNames),
+            ...$options,
+            '--no-install',
+            '--no-interaction',
+            '--ansi',
+            '--no-audit',
+            '--no-scripts',
+            '--no-progress',
+        ];
+
+        // prepend symfony binary if available
+        if (is_string($symfonyBinary)) {
+            array_unshift($command, $symfonyBinary);
+        }
+
+        return $command;
+    }
+
+    /**
+     * Lists the packages that were really updated. The latest available version can't be used for this, as the version
+     * constraints of the project may only allow an older one.
+     *
+     * @param array<int,string>    $packageNames
+     * @param array<string,string> $versionsBefore
+     * @param array<string,string> $versionsAfter
+     *
+     * @return array<int,string>
+     */
+    public static function buildVersionMessages(array $packageNames, array $versionsBefore, array $versionsAfter): array
+    {
+        $versionMessages = [];
+        foreach ($packageNames as $packageName) {
+            $before = $versionsBefore[$packageName] ?? null;
+            $after = $versionsAfter[$packageName] ?? null;
+            if ($before === null || $after === null || $before === $after) {
+                continue;
+            }
+
+            $versionMessages[] = sprintf('  * %1$s (%2$s → %3$s)', $packageName, $before, $after);
+        }
+
+        return $versionMessages;
+    }
+
+    /**
+     * @return array<string,string>
+     */
+    public static function lockedVersions(string $composerLock): array
+    {
+        /**
+         * @var array{
+         *   packages: list<array{name: string, version: string}>,
+         *   packages-dev: list<array{name: string, version: string}>,
+         * } $lock
+         */
+        $lock = json_decode($composerLock, true, 512, JSON_THROW_ON_ERROR);
+
+        return array_column([...$lock['packages'], ...$lock['packages-dev']], 'version', 'name');
+    }
+
+    private function readComposerLock(): string
+    {
+        $composerLock = file_get_contents('composer.lock');
+        if ($composerLock === false) {
+            throw new \RuntimeException('Could not read composer.lock.');
+        }
+
+        return $composerLock;
+    }
+
+    /**
      * @param array<int,array{
      *   name: string,
      *   version: string,
@@ -230,40 +342,47 @@ class CreatePrForOutdatedDependenciesCommand
     private function runComposerUpdateCommands(array $packages): void
     {
         $symfonyBinary = $this->findCommand('symfony');
-        $versionMessages = [];
+        $versionsBefore = self::lockedVersions($this->readComposerLock());
+        $failedPackages = [];
         foreach ($packages as $package) {
-            $command = [
-                'composer',
-                'update',
-                $package['name'],
-                '--no-interaction',
-                '--ansi',
-                '--no-audit',
-                '--no-scripts',
-                '--no-progress',
-                '--no-plugins',
-            ];
-
-            // prepend symfony binary if available
-            if ($symfonyBinary !== false) {
-                array_unshift($command, $symfonyBinary);
+            try {
+                $this->runCommand(
+                    self::buildComposerUpdateCommand($package['name'], $symfonyBinary),
+                    true,
+                    true,
+                );
+            } catch (ProcessFailedException) {
+                $failedPackages[] = $package['name'];
             }
+        }
 
-            $this->runCommand(
-                $command,
-                true,
-                true,
+        if ($failedPackages !== []) {
+            $this->io->warning(
+                'Could not be updated separately, retrying in one combined update: ' . implode(', ', $failedPackages),
             );
-
-            $this->runCommand(['git', 'add', 'composer.json', 'composer.lock', 'symfony.lock', 'config/reference.php']);
-            $versionMessages[] = sprintf(
-                '  * %1$s (%2$s → %3$s)',
-                $package['name'],
-                $package['version'],
-                $package['latest'],
+            $this->runCommand(
+                self::buildCombinedComposerUpdateCommand(array_column($packages, 'name'), $symfonyBinary),
+                true,
+                true,
             );
         }
 
+        // Symfony Flex can update importmap.php during the combined update
+        $this->runCommand([
+            'git',
+            'add',
+            'composer.json',
+            'composer.lock',
+            'symfony.lock',
+            'config/reference.php',
+            'importmap.php',
+        ]);
+
+        $versionMessages = self::buildVersionMessages(
+            array_column($packages, 'name'),
+            $versionsBefore,
+            self::lockedVersions($this->readComposerLock()),
+        );
         $commitMessage = 'chore(composer): Update composer dependencies' . "\n\n" . implode("\n", $versionMessages);
         $this->runCommand(
             [

@@ -76,11 +76,16 @@ Typically wired as a scheduled job in the consuming app's `.gitlab-ci.yml`, e.g.
    package with `importmap:update`, commits `importmap.php`, and pushes with GitLab MR-creation push options
    targeting the original branch. Skipped entirely if a merge request titled "Update importmap dependencies" already targets the
    same branch.
-3. **Composer dependencies**: runs `composer outdated --direct --minor-only --no-scripts --format=json` and keeps
-   only packages whose `latest-status` is `semver-safe-update`, excluding `abandoned` packages even when they are
-   otherwise semver-safe-outdated. If any remain, it creates a branch, updates each package with `composer update`
-   (via the `symfony` binary when available on `$PATH`), commits `composer.json`, `composer.lock`, `symfony.lock`,
-   and `config/reference.php`, and pushes the same way. Skipped entirely if a merge request titled "Update composer
+3. **Composer dependencies**: runs `composer outdated --direct --minor-only --no-scripts --format=json` and keeps only
+   packages whose `latest-status` is `semver-safe-update`, excluding `abandoned` packages even when they are otherwise
+   semver-safe-outdated. If any remain, it creates a branch, updates each package with `composer update` (via the
+   `symfony` binary when available on `$PATH`), commits `composer.json`, `composer.lock`, `symfony.lock`,
+   `config/reference.php`, and `importmap.php`, and pushes the same way. Packages that can't be updated separately,
+   because they need a newer version of another locked package, are retried in one combined update of all outdated
+   packages with `--with-all-dependencies --minimal-changes`. Composer plugins are enabled for that update, so Symfony
+   Flex keeps indirect Symfony packages within `extra.symfony.require`. Flex can also add entries to `importmap.php`
+   then, so review those in the merge request. No packages are installed. The commit message lists the outdated
+   packages that were updated, with their locked versions. Skipped entirely if a merge request titled "Update composer
    dependencies" already targets the same branch.
 
 Each merge request description reads "This is an automated merge request. Please review the changes." — the

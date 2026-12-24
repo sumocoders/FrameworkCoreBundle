@@ -185,9 +185,22 @@ Filesystem (public/files/<uploadDir>/<generatedName>.<ext>)
 committed by the flush. If the actual file move fails at that point, the DB row is left pointing at a file that was
 never successfully written — there is no automatic rollback of the DB write.
 
-`setFile(UploadedFile $file)` on the value object does not mutate in place: it **returns a clone** of the object
-rather than `$this`. This is deliberate — it's what makes the change visible to Doctrine's change tracking when a
-new file replaces an old one on the same entity.
+`setFile(UploadedFile $file)` and `markForDeletion()` **mutate the value object in place**: they move the current
+filename to `oldFileName` and clear `fileName`. `setFile()` also returns a clone, but the form's property accessor
+ignores that return value.
+
+Since Doctrine ORM 3.8, Doctrine detects a change by comparing the database value of the original and the current
+value object, not their identity. `FileType` and `ImageType` keep that working in their model transformer:
+
+- `transform()` hands the form a clone, so the form never mutates the instance Doctrine holds as the original. A
+  form that mutated it would make old and new value both convert to an empty string. Doctrine would then skip the
+  column while `PostUpdate` still deletes the current file.
+- `reverseTransform()` calls `prepareToUpload()` on a new upload, so the value already carries its generated
+  filename when Doctrine computes the change set. `PreUpdate` runs after that computation and generates the final
+  name again, which the UPDATE and the file move both use.
+
+Code that sets a file on an entity outside these form types needs the same two steps: clone the value object before
+calling `setFile()` or `markForDeletion()`, and call `prepareToUpload()` before the flush.
 
 The value object's constructor is `protected`. Subclasses can only be built through the `fromUploadedFile()` /
 `fromString()` static factories — never `new SubclassName()` directly.
@@ -199,5 +212,8 @@ The value object's constructor is `protected`. Subclasses can only be built thro
 - **`public/files/` directory missing**: create it and ensure it is web-accessible; check your web server configuration
 - **Old file not deleted on replace**: the `upload()` method deletes the old file; this only works if
   `prepareToUpload()` was called first in `PreUpdate`
+- **File lost after an update (Doctrine ORM 3.8+)**: the value object Doctrine holds
+  as the original got mutated, or the new file had no name before the flush. Use `FileType`, or follow the two steps
+  at the end of the Internals section
 - **Form always shows file as required**: `FileType` uses `required` based on whether the value object has an existing
   file; pass `'required' => false` to disable the constraint

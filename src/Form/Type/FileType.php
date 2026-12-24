@@ -19,6 +19,7 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Validator\Constraints\Valid;
 
+/** @mago-expect lint:cyclomatic-complexity */
 class FileType extends AbstractType
 {
     public function buildForm(FormBuilderInterface $builder, array $options): void
@@ -59,8 +60,9 @@ class FileType extends AbstractType
             )
             ->addModelTransformer(
                 new CallbackTransformer(
+                    // Let the form work on a copy, Doctrine compares against the instance it holds as the original
                     // @mago-expect analysis:missing-return-type
-                    static fn (?AbstractFile $file = null) => $file,
+                    static fn (?AbstractFile $file = null) => $file === null ? null : clone $file,
                     // @mago-expect analysis:missing-parameter-type
                     static function ($file) use ($options): AbstractFile {
                         if (!$file instanceof AbstractFile && !$file instanceof stdClass) {
@@ -76,8 +78,12 @@ class FileType extends AbstractType
                             $file = $fileClass::fromUploadedFile($file->getFile());
                         }
 
+                        // Name a new upload before the flush, so its database value differs from the current one
+                        // @mago-expect analysis:mixed-method-access
+                        $file->prepareToUpload();
+
                         // return a clone to make sure that doctrine will do the lifecycle callbacks
-                        // @mago-expect analysis:mixed-return-statement,mixed-clone
+                        // @mago-expect analysis:less-specific-return-statement,mixed-clone
                         // @phpstan-ignore return.type
                         return clone $file;
                     },

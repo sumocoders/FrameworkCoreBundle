@@ -367,7 +367,16 @@ class CreatePrForOutdatedDependenciesCommand
             );
         }
 
-        $this->runCommand(['git', 'add', 'composer.json', 'composer.lock', 'symfony.lock', 'config/reference.php']);
+        // Symfony Flex can update importmap.php during the combined update
+        $this->runCommand([
+            'git',
+            'add',
+            'composer.json',
+            'composer.lock',
+            'symfony.lock',
+            'config/reference.php',
+            'importmap.php',
+        ]);
 
         $versionMessages = self::buildVersionMessages(
             array_column($packages, 'name'),

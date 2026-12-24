@@ -281,6 +281,58 @@ class CreatePrForOutdatedDependenciesCommand
     }
 
     /**
+     * Lists the packages that were really updated. The latest available version can't be used for this, as the version
+     * constraints of the project may only allow an older one.
+     *
+     * @param array<int,string>    $packageNames
+     * @param array<string,string> $versionsBefore
+     * @param array<string,string> $versionsAfter
+     *
+     * @return array<int,string>
+     */
+    public static function buildVersionMessages(array $packageNames, array $versionsBefore, array $versionsAfter): array
+    {
+        $versionMessages = [];
+        foreach ($packageNames as $packageName) {
+            $before = $versionsBefore[$packageName] ?? null;
+            $after = $versionsAfter[$packageName] ?? null;
+            if ($before === null || $after === null || $before === $after) {
+                continue;
+            }
+
+            $versionMessages[] = sprintf('  * %1$s (%2$s → %3$s)', $packageName, $before, $after);
+        }
+
+        return $versionMessages;
+    }
+
+    /**
+     * @return array<string,string>
+     */
+    public static function lockedVersions(string $composerLock): array
+    {
+        /**
+         * @var array{
+         *   packages: list<array{name: string, version: string}>,
+         *   packages-dev: list<array{name: string, version: string}>,
+         * } $lock
+         */
+        $lock = json_decode($composerLock, true, 512, JSON_THROW_ON_ERROR);
+
+        return array_column([...$lock['packages'], ...$lock['packages-dev']], 'version', 'name');
+    }
+
+    private function readComposerLock(): string
+    {
+        $composerLock = file_get_contents('composer.lock');
+        if ($composerLock === false) {
+            throw new \RuntimeException('Could not read composer.lock.');
+        }
+
+        return $composerLock;
+    }
+
+    /**
      * @param array<int,array{
      *   name: string,
      *   version: string,
@@ -290,7 +342,7 @@ class CreatePrForOutdatedDependenciesCommand
     private function runComposerUpdateCommands(array $packages): void
     {
         $symfonyBinary = $this->findCommand('symfony');
-        $versionMessages = [];
+        $versionsBefore = self::lockedVersions($this->readComposerLock());
         $failedPackages = [];
         foreach ($packages as $package) {
             try {
@@ -302,13 +354,6 @@ class CreatePrForOutdatedDependenciesCommand
             } catch (ProcessFailedException) {
                 $failedPackages[] = $package['name'];
             }
-
-            $versionMessages[] = sprintf(
-                '  * %1$s (%2$s → %3$s)',
-                $package['name'],
-                $package['version'],
-                $package['latest'],
-            );
         }
 
         if ($failedPackages !== []) {
@@ -324,6 +369,11 @@ class CreatePrForOutdatedDependenciesCommand
 
         $this->runCommand(['git', 'add', 'composer.json', 'composer.lock', 'symfony.lock', 'config/reference.php']);
 
+        $versionMessages = self::buildVersionMessages(
+            array_column($packages, 'name'),
+            $versionsBefore,
+            self::lockedVersions($this->readComposerLock()),
+        );
         $commitMessage = 'chore(composer): Update composer dependencies' . "\n\n" . implode("\n", $versionMessages);
         $this->runCommand(
             [

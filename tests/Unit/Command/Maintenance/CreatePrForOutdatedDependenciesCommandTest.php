@@ -98,6 +98,31 @@ final class CreatePrForOutdatedDependenciesCommandTest extends TestCase
         );
     }
 
+    public function testBuildVersionMessagesOnlyListsUpdatedPackagesWithTheirLockedVersion(): void
+    {
+        static::assertSame(
+            ['  * symfony/security-bundle (v8.1.11 → v8.1.15)'],
+            CreatePrForOutdatedDependenciesCommand::buildVersionMessages(
+                ['symfony/security-bundle', 'sumocoders/framework-core-bundle'],
+                ['symfony/security-bundle' => 'v8.1.11', 'sumocoders/framework-core-bundle' => 'v20.0.2'],
+                ['symfony/security-bundle' => 'v8.1.15', 'sumocoders/framework-core-bundle' => 'v20.0.2'],
+            ),
+        );
+    }
+
+    public function testLockedVersionsIncludesDevPackages(): void
+    {
+        $composerLock = json_encode([
+            'packages' => [['name' => 'symfony/yaml', 'version' => 'v8.1.15']],
+            'packages-dev' => [['name' => 'phpstan/phpstan', 'version' => '2.4.1']],
+        ], JSON_THROW_ON_ERROR);
+
+        static::assertSame(
+            ['symfony/yaml' => 'v8.1.15', 'phpstan/phpstan' => '2.4.1'],
+            CreatePrForOutdatedDependenciesCommand::lockedVersions($composerLock),
+        );
+    }
+
     /**
      * @return array{name: string, current: string, latest: string, latest-status: string}
      */

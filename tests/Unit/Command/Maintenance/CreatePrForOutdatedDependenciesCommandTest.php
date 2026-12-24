@@ -54,6 +54,50 @@ final class CreatePrForOutdatedDependenciesCommandTest extends TestCase
         );
     }
 
+    public function testBuildComposerUpdateCommandOnlyUpdatesTheGivenPackage(): void
+    {
+        $command = CreatePrForOutdatedDependenciesCommand::buildComposerUpdateCommand('symfony/yaml', false);
+
+        static::assertSame(['composer', 'update', 'symfony/yaml'], array_slice($command, 0, 3));
+        static::assertNotContains('--with-all-dependencies', $command);
+        static::assertContains('--no-install', $command);
+    }
+
+    public function testBuildCombinedComposerUpdateCommandUpdatesAllPackagesWithTheirDependencies(): void
+    {
+        $command = CreatePrForOutdatedDependenciesCommand::buildCombinedComposerUpdateCommand(
+            ['symfony/security-bundle', 'symfony/yaml'],
+            false,
+        );
+
+        static::assertSame(
+            ['composer', 'update', 'symfony/security-bundle', 'symfony/yaml', '--with-all-dependencies'],
+            array_slice($command, 0, 5),
+        );
+        static::assertContains('--minimal-changes', $command);
+        static::assertContains('--no-install', $command);
+    }
+
+    public function testBuildCombinedComposerUpdateCommandKeepsPluginsEnabledSoFlexRestrictsSymfonyVersions(): void
+    {
+        $command = CreatePrForOutdatedDependenciesCommand::buildCombinedComposerUpdateCommand(['symfony/yaml'], false);
+
+        static::assertNotContains('--no-plugins', $command);
+    }
+
+    public function testBuildComposerUpdateCommandUsesTheSymfonyBinaryWhenAvailable(): void
+    {
+        $command = CreatePrForOutdatedDependenciesCommand::buildComposerUpdateCommand(
+            'symfony/yaml',
+            '/usr/local/bin/symfony',
+        );
+
+        static::assertSame(
+            ['/usr/local/bin/symfony', 'composer', 'update', 'symfony/yaml'],
+            array_slice($command, 0, 4),
+        );
+    }
+
     /**
      * @return array{name: string, current: string, latest: string, latest-status: string}
      */

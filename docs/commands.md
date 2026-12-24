@@ -80,8 +80,11 @@ Typically wired as a scheduled job in the consuming app's `.gitlab-ci.yml`, e.g.
    only packages whose `latest-status` is `semver-safe-update`, excluding `abandoned` packages even when they are
    otherwise semver-safe-outdated. If any remain, it creates a branch, updates each package with `composer update`
    (via the `symfony` binary when available on `$PATH`), commits `composer.json`, `composer.lock`, `symfony.lock`,
-   and `config/reference.php`, and pushes the same way. Skipped entirely if a merge request titled "Update composer
-   dependencies" already targets the same branch.
+   and `config/reference.php`, and pushes the same way. Packages that can't be updated separately, because they need a
+   newer version of another locked package, are retried in one combined update of all outdated packages with
+   `--with-all-dependencies --minimal-changes`. Composer plugins are enabled for that update, so Symfony Flex keeps
+   indirect Symfony packages within `extra.symfony.require`. Only the lock file is updated, nothing is installed.
+   Skipped entirely if a merge request titled "Update composer dependencies" already targets the same branch.
 
 Each merge request description reads "This is an automated merge request. Please review the changes." — the
 resulting MRs are meant to be reviewed and merged by hand, not auto-merged.
